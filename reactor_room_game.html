@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reactor Room — Mini Simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#07120f;--panel:#10231d;--line:#285342;--green:#63f5a2;--mint:#b8ffd5;--amber:#ffc45c;--red:#ff6878}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#173a2b 0,#091711 48%,#050b09 100%);color:#eafff1;font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{margin:0;font-size:clamp(1.7rem,4vw,2.5rem);letter-spacing:.04em}
+.kicker{color:var(--green);font-size:.78rem;letter-spacing:.18em;text-transform:uppercase}
+.sub{color:#a9cbb8;margin:4px 0 0}
+.pill{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--mint);font-size:.85rem}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}
+.panel{background:linear-gradient(145deg,#12281f,#0b1914);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 12px 35px #0005}
+.panel h2{font-size:1rem;margin:0 0 14px;color:var(--mint);letter-spacing:.08em;text-transform:uppercase}
+.core-wrap{display:grid;place-items:center;padding:12px 0 18px}
+.core{width:176px;height:176px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#f7ffc4 0 5%,#8affad 12%,#31c77b 25%,#145d43 48%,#0b261d 70%);box-shadow:0 0 22px #5affaa88,0 0 70px #2ee68b44,inset 0 0 28px #b5ffd8aa;transition:filter .2s}
+.core:before,.core:after{content:"";position:absolute;border:1px solid #7dffb3aa;border-radius:50%;inset:-10px}
+.core:after{inset:-20px;border-color:#54d99155}
+.core span{font-weight:800;color:#092016;text-shadow:0 1px #d6ffe5;z-index:1;text-align:center}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.metric{background:#08150f;border:1px solid #244b39;border-radius:12px;padding:10px}
+.metric small{display:block;color:#9fc4ae;font-size:.75rem}
+.metric strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:#23372d;border-radius:10px;overflow:hidden;margin-top:7px}
+.fill{height:100%;width:50%;background:var(--green);border-radius:10px;transition:width .2s,background .2s}
+.controls{display:grid;gap:12px}
+.control{background:#08150f;border:1px solid #244b39;border-radius:12px;padding:12px}
+.control-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.control label{font-weight:650}
+.control output{color:var(--green);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#63f5a2}
+.buttons{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+button{border:1px solid #367653;background:#143b29;color:#eafff1;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer}
+button:hover{background:#1b5439}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.secondary{background:#182820;border-color:#385044}
+.status{margin-top:14px;border-radius:12px;padding:12px;background:#09160f;border:1px solid #244b39;color:#bcebd0;min-height:48px}
+.status.warn{border-color:#8d6a2a;color:#ffdc9b}
+.status.danger{border-color:#853b48;color:#ffb6bf}
+.log{height:156px;overflow:auto;background:#050d09;border:1px solid #1f3d2e;border-radius:10px;padding:10px;color:#a9cbb8;font: .82rem/1.6 ui-monospace,monospace}
+.log div:before{content:"> ";color:var(--green)}
+footer{color:#789888;font-size:.78rem;margin-top:16px;text-align:center}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:390px){.metrics{grid-template-columns:1fr}.metric{display:flex;justify-content:space-between;align-items:center}.metric small{display:inline}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="kicker">Training simulation • Fictional game</div><h1>REACTOR ROOM</h1><p class="sub">Keep the core stable. Power the station. Beat the clock.</p></div>
+ <div class="pill" id="clock">SHIFT 01 · 90s</div>
+</header>
+<div class="grid">
+<section class="panel">
+ <h2>Core chamber</h2>
+ <div class="core-wrap"><div class="core" id="core"><span>CORE<br>ONLINE</span></div></div>
+ <div class="metrics">
+  <div class="metric"><small>Core heat</small><strong id="heat">50%</strong><div class="bar"><div class="fill" id="heatbar"></div></div></div>
+  <div class="metric"><small>Stability</small><strong id="stability">85%</strong><div class="bar"><div class="fill" id="stabilitybar"></div></div></div>
+  <div class="metric"><small>Power output</small><strong id="power">50%</strong><div class="bar"><div class="fill" id="powerbar"></div></div></div>
+ </div>
+ <div class="status" id="status" role="status">Systems nominal. Hold stability above 35% until the shift ends.</div>
+ <div class="buttons">
+  <button id="start">Start shift</button><button class="secondary" id="reset">Reset</button>
+ </div>
+</section>
+<section class="panel">
+ <h2>Control console</h2>
+ <div class="controls">
+  <div class="control"><div class="control-top"><label for="output">Power demand</label><output id="outputVal">50%</output></div><input id="output" type="range" min="10" max="90" value="50"></div>
+  <div class="control"><div class="control-top"><label for="cooling">Cooling boost</label><output id="coolingVal">50%</output></div><input id="cooling" type="range" min="0" max="100" value="50"></div>
+  <div class="control"><div class="control-top"><label for="field">Stabilizer field</label><output id="fieldVal">60%</output></div><input id="field" type="range" min="0" max="100" value="60"></div>
+ </div>
+ <h2 style="margin-top:20px">Event log</h2>
+ <div class="log" id="log" aria-live="polite"><div>Welcome, operator. Start your shift when ready.</div></div>
+</section>
+</div>
+<footer>Arcade-style fictional simulation. Controls and values are game mechanics, not real reactor operating guidance.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let heat=50, stability=85, power=50, seconds=90, running=false, timer=null, ended=false;
+const sliders=['output','cooling','field'];
+function val(id){return Number($(id).value)}
+function log(msg){const d=document.createElement('div');d.textContent=msg;$('log').prepend(d)}
+function setStatus(msg,kind=''){ $('status').textContent=msg; $('status').className='status '+kind; }
+function paint(){
+ $('heat').textContent=Math.round(heat)+'%';$('stability').textContent=Math.round(stability)+'%';$('power').textContent=Math.round(power)+'%';
+ for(const [name,v] of [['heat',heat],['stability',stability],['power',power]]){
+  const b=$(name+'bar');b.style.width=Math.max(0,Math.min(100,v))+'%';
+  b.style.background=v>82&&name!=='power'?'var(--red)':v<30&&name==='stability'?'var(--amber)':'var(--green)';
+ }
+ $('core').style.filter=`hue-rotate(${Math.max(-20,Math.min(45,(heat-50)*1.2))}deg) brightness(${.8+heat/250})`;
+ $('core').style.boxShadow=`0 0 ${18+heat/2}px #5affaa88,0 0 ${35+heat}px #2ee68b44,inset 0 0 28px #b5ffd8aa`;
+ $('clock').textContent=`SHIFT 01 · ${seconds}s`;
+}
+function updateLabels(){for(const id of sliders)$(id+'Val').textContent=val(id)+'%'}
+sliders.forEach(id=>$(id).addEventListener('input',updateLabels));
+function finish(win){
+ running=false;ended=true;clearInterval(timer);$('start').disabled=true;
+ if(win){setStatus('Shift complete! The station stayed stable. Excellent work, operator.','');log('Shift complete — bonus awarded.');}
+ else{setStatus('Shift ended early. The core became unstable. Reset and try a different balance.','danger');log('Automatic safety shutdown.');}
+}
+function tick(){
+ seconds--;
+ const demand=val('output'), cool=val('cooling'), field=val('field');
+ power += (demand-power)*.18;
+ heat += (demand-45)*.035 - (cool-50)*.055 + (power-50)*.018 + (Math.random()-.5)*1.1;
+ const idealField=48+Math.max(0,heat-55)*.55;
+ stability += (field-idealField)*.025 - Math.max(0,heat-78)*.10 - Math.max(0,25-heat)*.05 + (Math.random()-.5)*.9;
+ heat=Math.max(0,Math.min(100,heat));stability=Math.max(0,Math.min(100,stability));power=Math.max(0,Math.min(100,power));
+ if(heat>85||stability<25){paint();finish(false);return}
+ if(seconds%15===0)log(seconds+' seconds remain. '+(heat>72?'Core heat is elevated.':stability<45?'Stability is slipping.':'Systems holding steady.'));
+ if(heat>78)setStatus('Warning: core heat is high. Adjust your game controls to bring it back down.','warn');
+ else if(stability<45)setStatus('Warning: stability is low. Tune the stabilizer field.','warn');
+ else setStatus('Systems nominal. Keep the readings in a stable range.');
+ paint();
+ if(seconds<=0)finish(stability>=35&&heat<82);
+}
+function reset(){
+ clearInterval(timer);running=false;ended=false;heat=50;stability=85;power=50;seconds=90;
+ $('output').value=50;$('cooling').value=50;$('field').value=60;$('start').disabled=false;
+ $('log').innerHTML='<div>Console reset. Ready for a new shift.</div>';updateLabels();paint();setStatus('Systems nominal. Hold stability above 35% until the shift ends.');
+}
+$('start').addEventListener('click',()=>{if(running||ended)return;running=true;$('start').disabled=true;log('Shift started. Monitoring core systems.');setStatus('Shift in progress. Watch the readings.');timer=setInterval(tick,1000)});
+$('reset').addEventListener('click',reset);
+updateLabels();paint();
+</script>
+</body>
+</html>
